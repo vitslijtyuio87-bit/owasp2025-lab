@@ -1,4 +1,4 @@
-﻿import sqlite3
+import sqlite3
 from flask import Flask, request, session, abort
 
 app = Flask(__name__)
@@ -9,18 +9,18 @@ def get_db():
     conn.row_factory = sqlite3.Row
     return conn
 
-# 1. ╨Ы╨╛╨│╤Ц╨╜
+# 1. Логін
 LOGIN_PAGE = """
-<h2>╨Т╤Е╤Ц╨┤</h2>
+<h2>Вхід</h2>
 <form method="post" action="/login">
-  <input name="name" placeholder="╨Ж╨╝'╤П" required>
-  <button type="submit">╨г╨▓╤Ц╨╣╤В╨╕</button>
+  <input name="name" placeholder="Ім'я" required>
+  <button type="submit">Увійти</button>
 </form>
 
-<h2>╨а╨╡╤Ф╤Б╤В╤А╨░╤Ж╤Ц╤П</h2>
+<h2>Реєстрація</h2>
 <form method="post" action="/register">
-  <input name="name" placeholder="╨Ж╨╝'╤П" required>
-  <button type="submit">╨Ч╨░╤А╨╡╤Ф╤Б╤В╤А╤Г╨▓╨░╤В╨╕╤Б╤М</button>
+  <input name="name" placeholder="Ім'я" required>
+  <button type="submit">Зареєструватись</button>
 </form>
 """
 
@@ -38,7 +38,7 @@ def login():
     if user:
         session['user_id'] = user['id']
 
-    return "╨Ч╨░╨┐╨╕╤В ╨╛╨▒╤А╨╛╨▒╨╗╨╡╨╜╨╛", 200
+    return "Запит оброблено", 200
 
 @app.route('/register', methods=['POST'])
 def register():
@@ -53,9 +53,9 @@ def register():
         conn.commit()
     conn.close()
 
-    return "╨У╨╛╤В╨╛╨▓╨╛", 200
+    return "Готово", 200
 
-# 2. ╨Т╤А╨░╨╖╨╗╨╕╨▓╨╕╨╣ ╨┐╨╡╤А╨╡╨│╨╗╤П╨┤ ╨╜╨╛╤В╨░╤В╨║╨╕ (IDOR): ╨╜╨╡╨╝╨░╤Ф ╨┐╨╡╤А╨╡╨▓╤Ц╤А╨║╨╕ ╨▓╨╗╨░╤Б╨╜╨╕╨║╨░
+# 2. Вразливий перегляд нотатки (IDOR): немає перевірки власника
 
 @app.route('/notes/<int:note_id>', methods=['GET'])
 def view_note(note_id):
@@ -63,10 +63,10 @@ def view_note(note_id):
         abort(401)
 
     conn = get_db()
-    note = conn.execute("SELECT text FROM notes WHERE id = ?", (note_id,)).fetchone()
+    note = conn.execute("SELECT text, owner_id FROM notes WHERE id = ?", (note_id,)).fetchone()
     conn.close()
 
-    if note is None:
+    if note is None or note['owner_id'] != session['user_id']:
         abort(404)
 
     return note['text']
@@ -77,14 +77,14 @@ def delete_note(note_id):
         abort(401)
 
     conn = get_db()
-    cur = conn.execute("DELETE FROM notes WHERE id = ?", (note_id,))
+    cur = conn.execute("DELETE FROM notes WHERE id = ? AND owner_id = ?", (note_id, session['user_id']))
     conn.commit()
     conn.close()
 
     if cur.rowcount == 0:
         abort(404)
 
-    return "deleted"
+    return "deleted", 200
 
 if __name__ == '__main__':
     app.run(debug=True)
