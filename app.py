@@ -63,10 +63,10 @@ def view_note(note_id):
         abort(401)
 
     conn = get_db()
-    note = conn.execute("SELECT text FROM notes WHERE id = ?", (note_id,)).fetchone()
+    note = conn.execute("SELECT text, owner_id FROM notes WHERE id = ?", (note_id,)).fetchone()
     conn.close()
 
-    if note is None:
+    if note is None or note['owner_id'] != session['user_id']:
         abort(404)
 
     return note['text']
@@ -77,14 +77,14 @@ def delete_note(note_id):
         abort(401)
 
     conn = get_db()
-    cur = conn.execute("DELETE FROM notes WHERE id = ?", (note_id,))
+    cur = conn.execute("DELETE FROM notes WHERE id = ? AND owner_id = ?", (note_id, session['user_id']))
     conn.commit()
     conn.close()
 
     if cur.rowcount == 0:
         abort(404)
 
-    return "deleted"
+    return "deleted", 200
 
 if __name__ == '__main__':
     app.run(debug=True)
