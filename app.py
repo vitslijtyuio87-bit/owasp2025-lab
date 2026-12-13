@@ -10,9 +10,26 @@ def get_db():
     return conn
 
 # 1. Логін
-@app.route('/login', methods=['POST'])
+LOGIN_PAGE = """
+<h2>Вхід</h2>
+<form method="post" action="/login">
+  <input name="name" placeholder="Ім'я" required>
+  <button type="submit">Увійти</button>
+</form>
+
+<h2>Реєстрація</h2>
+<form method="post" action="/register">
+  <input name="name" placeholder="Ім'я" required>
+  <button type="submit">Зареєструватись</button>
+</form>
+"""
+
+@app.route('/login', methods=['GET', 'POST'])
 def login():
-    name = request.form.get('name', '')
+    if request.method == 'GET':
+        return LOGIN_PAGE
+
+    name = request.form.get('name', '').strip()
 
     conn = get_db()
     user = conn.execute("SELECT id FROM users WHERE name = ?", (name,)).fetchone()
@@ -22,6 +39,21 @@ def login():
         session['user_id'] = user['id']
 
     return "Запит оброблено", 200
+
+@app.route('/register', methods=['POST'])
+def register():
+    name = request.form.get('name', '').strip()
+    if not name:
+        abort(400)
+
+    conn = get_db()
+    exists = conn.execute("SELECT id FROM users WHERE name = ?", (name,)).fetchone()
+    if exists is None:
+        conn.execute("INSERT INTO users (name) VALUES (?)", (name,))
+        conn.commit()
+    conn.close()
+
+    return "Готово", 200
 
 # 2. Вразливий перегляд нотатки (IDOR): немає перевірки власника
 
