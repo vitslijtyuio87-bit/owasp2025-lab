@@ -1,5 +1,8 @@
 import sqlite3
 from flask import Flask, request, session, abort
+import os
+
+
 
 app = Flask(__name__)
 app.secret_key = 'dev_secret_key'
@@ -87,4 +90,5 @@ def delete_note(note_id):
     return "deleted", 200
 
 if __name__ == '__main__':
-    app.run(debug=True)
+      app.run(debug=os.environ.get('FLASK_DEBUG') == '1')
+      
