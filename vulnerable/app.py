@@ -10,26 +10,9 @@ def get_db():
     return conn
 
 # 1. Логін
-LOGIN_PAGE = """
-<h2>Вхід</h2>
-<form method="post" action="/login">
-  <input name="name" placeholder="Ім'я" required>
-  <button type="submit">Увійти</button>
-</form>
-
-<h2>Реєстрація</h2>
-<form method="post" action="/register">
-  <input name="name" placeholder="Ім'я" required>
-  <button type="submit">Зареєструватись</button>
-</form>
-"""
-
-@app.route('/login', methods=['GET', 'POST'])
+@app.route('/login', methods=['POST'])
 def login():
-    if request.method == 'GET':
-        return LOGIN_PAGE
-
-    name = request.form.get('name', '').strip()
+    name = request.form.get('name', '')
 
     conn = get_db()
     user = conn.execute("SELECT id FROM users WHERE name = ?", (name,)).fetchone()
@@ -40,21 +23,6 @@ def login():
 
     return "Запит оброблено", 200
 
-@app.route('/register', methods=['POST'])
-def register():
-    name = request.form.get('name', '').strip()
-    if not name:
-        abort(400)
-
-    conn = get_db()
-    exists = conn.execute("SELECT id FROM users WHERE name = ?", (name,)).fetchone()
-    if exists is None:
-        conn.execute("INSERT INTO users (name) VALUES (?)", (name,))
-        conn.commit()
-    conn.close()
-
-    return "Готово", 200
-
 # 2. Вразливий перегляд нотатки (IDOR): немає перевірки власника
 
 @app.route('/notes/<int:note_id>', methods=['GET'])
@@ -63,10 +31,10 @@ def view_note(note_id):
         abort(401)
 
     conn = get_db()
-    note = conn.execute("SELECT text, owner_id FROM notes WHERE id = ?", (note_id,)).fetchone()
+    note = conn.execute("SELECT text FROM notes WHERE id = ?", (note_id,)).fetchone()
     conn.close()
 
-    if note is None or note['owner_id'] != session['user_id']:
+    if note is None:
         abort(404)
 
     return note['text']
@@ -77,14 +45,14 @@ def delete_note(note_id):
         abort(401)
 
     conn = get_db()
-    cur = conn.execute("DELETE FROM notes WHERE id = ? AND owner_id = ?", (note_id, session['user_id']))
+    cur = conn.execute("DELETE FROM notes WHERE id = ?", (note_id,))
     conn.commit()
     conn.close()
 
     if cur.rowcount == 0:
         abort(404)
 
-    return "deleted", 200
+    return "deleted"
 
 if __name__ == '__main__':
     app.run(debug=True)
