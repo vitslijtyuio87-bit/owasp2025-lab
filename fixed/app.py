@@ -7,6 +7,14 @@ import os
 app = Flask(__name__)
 app.secret_key = 'dev_secret_key'
 
+@app.after_request
+def add_security_headers(resp):
+    resp.headers['X-Content-Type-Options'] = 'nosniff'
+    resp.headers['X-Frame-Options'] = 'DENY'
+    resp.headers['Content-Security-Policy'] = "default-src 'self'"
+    resp.headers['Referrer-Policy'] = 'strict-origin-when-cross-origin'
+    return resp
+
 def get_db():
     conn = sqlite3.connect('notes.db')
     conn.row_factory = sqlite3.Row
