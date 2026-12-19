@@ -98,5 +98,5 @@ def delete_note(note_id):
     return "deleted", 200
 
 if __name__ == '__main__':
-      app.run(debug=os.environ.get('FLASK_DEBUG') == '1')
+    app.run(debug=os.environ.get('FLASK_DEBUG') == '1')
       
