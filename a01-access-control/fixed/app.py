@@ -1,19 +1,8 @@
 import sqlite3
 from flask import Flask, request, session, abort
-import os
-
-
 
 app = Flask(__name__)
 app.secret_key = 'dev_secret_key'
-
-@app.after_request
-def add_security_headers(resp):
-    resp.headers['X-Content-Type-Options'] = 'nosniff'
-    resp.headers['X-Frame-Options'] = 'DENY'
-    resp.headers['Content-Security-Policy'] = "default-src 'self'"
-    resp.headers['Referrer-Policy'] = 'strict-origin-when-cross-origin'
-    return resp
 
 def get_db():
     conn = sqlite3.connect('notes.db')
@@ -98,5 +87,4 @@ def delete_note(note_id):
     return "deleted", 200
 
 if __name__ == '__main__':
-      app.run(debug=os.environ.get('FLASK_DEBUG') == '1')
-      
+    app.run(debug=True)
