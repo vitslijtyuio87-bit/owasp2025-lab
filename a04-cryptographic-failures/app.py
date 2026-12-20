@@ -127,6 +127,7 @@ def register():
     ):
         abort(400)
 
+    
     password_salt, password_hash = hash_secret(password)
     answer_salt, answer_hash = hash_secret(secret_answer)
     conn = get_db()
